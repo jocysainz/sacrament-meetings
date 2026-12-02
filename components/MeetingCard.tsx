@@ -4,9 +4,13 @@ import type { SacramentMeeting } from '@/lib/types';
 
 interface MeetingCardProps {
   meeting: SacramentMeeting;
+  canManage?: boolean;
 }
 
-export default function MeetingCard({ meeting }: MeetingCardProps) {
+export default function MeetingCard({
+  meeting,
+  canManage = false,
+}: MeetingCardProps) {
   const badgeColors: Record<string, string> = {
     regular: 'bg-emerald-100 text-emerald-800 border-emerald-300',
     testimony: 'bg-indigo-100 text-indigo-800 border-indigo-300',
@@ -46,15 +50,17 @@ export default function MeetingCard({ meeting }: MeetingCardProps) {
         >
           View Program &rarr;
         </Link>
-        <div className="grid grid-cols-2 gap-2">
-          <Link
-            href={`/meetings/${meeting.id}/edit`}
-            className="block text-center text-sm font-semibold bg-slate-100 text-slate-800 hover:bg-slate-200 py-2 px-3 rounded-md transition-colors"
-          >
-            Edit
-          </Link>
-          <DeleteMeetingButton id={meeting.id} date={meeting.date} />
-        </div>
+        {canManage && (
+          <div className="grid grid-cols-2 gap-2">
+            <Link
+              href={`/meetings/${meeting.id}/edit`}
+              className="block text-center text-sm font-semibold bg-slate-100 text-slate-800 hover:bg-slate-200 py-2 px-3 rounded-md transition-colors"
+            >
+              Edit
+            </Link>
+            <DeleteMeetingButton id={meeting.id} date={meeting.date} />
+          </div>
+        )}
       </div>
     </article>
   );

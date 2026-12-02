@@ -1,14 +1,47 @@
 'use server';
 
+import { AuthError } from 'next-auth';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
+import { auth, signIn } from '@/auth';
 import {
   addMeeting,
   deleteMeeting as deleteMeetingFromDb,
   updateMeeting as updateMeetingInDb,
 } from './meetings-db';
 import type { SacramentMeeting, SpeakerItem, WardBusinessItem } from './types';
+
+async function requireAuthenticatedSession() {
+  const session = await auth();
+  if (!session?.user) {
+    throw new Error('Unauthorized: You must be signed in to manage meetings.');
+  }
+  return session;
+}
+
+export async function authenticate(
+  _prevState: string | undefined,
+  formData: FormData
+): Promise<string | undefined> {
+  try {
+    await signIn('credentials', {
+      email: formData.get('email'),
+      password: formData.get('password'),
+      redirectTo: String(formData.get('redirectTo') || '/meetings'),
+    });
+  } catch (error) {
+    if (error instanceof AuthError) {
+      switch (error.type) {
+        case 'CredentialsSignin':
+          return 'Invalid email or password.';
+        default:
+          return 'Something went wrong while signing in.';
+      }
+    }
+    throw error; // Re-throw Next.js redirect errors
+  }
+}
 
 const MeetingFormSchema = z.object({
   date: z
@@ -105,12 +138,18 @@ function extractMeetingPayload(formData: FormData) {
     meetingType: String(formData.get('meetingType') ?? ''),
     presiding: String(formData.get('presiding') ?? ''),
     conducting: String(formData.get('conducting') ?? ''),
-    openingHymnNumber: formData.get('openingHymnNumber') === '' ? undefined : formData.get('openingHymnNumber'),
+    openingHymnNumber:
+      formData.get('openingHymnNumber') === ''
+        ? undefined
+        : formData.get('openingHymnNumber'),
     openingHymnTitle: String(formData.get('openingHymnTitle') ?? ''),
     openingPrayer: String(formData.get('openingPrayer') ?? ''),
     sacramentHymnNumber: formData.get('sacramentHymnNumber') || 0,
     sacramentHymnTitle: String(formData.get('sacramentHymnTitle') ?? ''),
-    closingHymnNumber: formData.get('closingHymnNumber') === '' ? undefined : formData.get('closingHymnNumber'),
+    closingHymnNumber:
+      formData.get('closingHymnNumber') === ''
+        ? undefined
+        : formData.get('closingHymnNumber'),
     closingHymnTitle: String(formData.get('closingHymnTitle') ?? ''),
     closingPrayer: String(formData.get('closingPrayer') ?? ''),
     announcementsText: String(formData.get('announcementsText') ?? ''),
@@ -153,6 +192,8 @@ export async function createMeeting(
   _prevState: MeetingActionState,
   formData: FormData
 ): Promise<MeetingActionState> {
+  await requireAuthenticatedSession();
+
   const validated = MeetingFormSchema.safeParse(extractMeetingPayload(formData));
 
   if (!validated.success) {
@@ -179,6 +220,8 @@ export async function updateMeeting(
   _prevState: MeetingActionState,
   formData: FormData
 ): Promise<MeetingActionState> {
+  await requireAuthenticatedSession();
+
   const validated = MeetingFormSchema.safeParse(extractMeetingPayload(formData));
 
   if (!validated.success) {
@@ -207,6 +250,8 @@ export async function updateMeeting(
 }
 
 export async function deleteMeeting(id: number): Promise<void> {
+  await requireAuthenticatedSession();
+
   try {
     await deleteMeetingFromDb(id);
   } catch (error) {

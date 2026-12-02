@@ -7,12 +7,23 @@ import Footer from '@/components/Footer';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'Sacrament Meeting Planner',
-  description: 'Plan, view, and print sacrament meeting programs.'
+  title: {
+    default: 'Oak Ridge Ward | Sacrament Meeting Planner',
+    template: '%s | Sacrament Meeting Planner',
+  },
+  description:
+    'Plan, view, manage, and print weekly Oak Ridge Ward sacrament meeting programs.',
+  metadataBase: new URL('https://sacrament-meetings-gamma-seven.vercel.app'),
+  openGraph: {
+    title: 'Oak Ridge Ward | Sacrament Meeting Planner',
+    description:
+      'Plan, view, manage, and print weekly Oak Ridge Ward sacrament meeting programs.',
+    type: 'website',
+  },
 };
 
 export default function RootLayout({
-  children
+  children,
 }: {
   children: React.ReactNode;
 }) {
